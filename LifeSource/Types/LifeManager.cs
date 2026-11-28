@@ -329,7 +329,7 @@ namespace BrokeProtocol.GameSource.Types
                 {
                     return randomEntity;
                 }
-                i = Util.Mod(i + 1, count);
+                i = Util.Wrap(i + 1, count);
             } while (i != start);
 
             return null;
