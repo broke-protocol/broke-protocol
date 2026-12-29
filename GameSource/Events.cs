@@ -124,16 +124,6 @@ namespace BrokeProtocol.GameSource
             var originalTimeScale = Time.timeScale;
             var targetTimeScale = 0.25f;
 
-            var defaultEnvironment = SceneManager.Instance.defaultEnvironment;
-
-            var originalSky = SceneManager.Instance.skyColor;
-            var originalCloud = SceneManager.Instance.cloudColor;
-            var originalWater = SceneManager.Instance.waterColor;
-
-            var targetSky = Color.red;
-            var targetCloud = Color.black;
-            var targetWater = Color.cyan;
-
             var normalizedClip = 0.25f;
 
             while (Time.time < startTime + duration)
@@ -158,23 +148,9 @@ namespace BrokeProtocol.GameSource
                 }
 
                 SvManager.Instance.SvSetTimeScale(Mathf.Lerp(originalTimeScale, targetTimeScale, lerp));
-                SvManager.Instance.SvSetSkyColor(Color.LerpUnclamped(originalSky, targetSky, lerp));
-                SvManager.Instance.SvSetCloudColor(Color.LerpUnclamped(originalCloud, targetCloud, lerp));
-                SvManager.Instance.SvSetWaterColor(Color.LerpUnclamped(originalWater, targetWater, lerp));
             }
 
             SvManager.Instance.SvSetTimeScale(originalTimeScale);
-
-            if (defaultEnvironment)
-            {
-                SvManager.Instance.SvSetDefaultEnvironment();
-            }
-            else
-            {
-                SvManager.Instance.SvSetSkyColor(originalSky);
-                SvManager.Instance.SvSetCloudColor(originalCloud);
-                SvManager.Instance.SvSetWaterColor(originalWater);
-            }
 
             slowMotion = false;
         }
