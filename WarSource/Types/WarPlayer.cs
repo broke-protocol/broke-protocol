@@ -176,7 +176,7 @@ namespace BrokeProtocol.GameSource.Types
                         var teamIndex = 0;
                         foreach (var c in BPAPI.Jobs)
                         {
-                            if (c.shared.jobName == optionID)
+                            if (c.shared.jobName == optionID && WarManager.TeamAvailable(teamIndex))
                             {
                                 var warSourcePlayer = player.WarPlayer();
                                 warSourcePlayer.teamIndex = teamIndex;

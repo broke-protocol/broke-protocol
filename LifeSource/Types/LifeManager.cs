@@ -408,7 +408,7 @@ namespace BrokeProtocol.GameSource.Types
 
                 var count = 0;
                 var limit = 0;
-                while (count < myInfo.poolSize && limit < 100)
+                while (Manager.skinPrefabs.Count > 0 && count < myInfo.poolSize && limit < 100)
                 {
                     var randomSkin = Manager.skinPrefabs.GetRandom();
 

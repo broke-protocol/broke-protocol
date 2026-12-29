@@ -22,7 +22,7 @@ namespace BrokeProtocol.GameSource
                     var o = pair.Value;
                     options.Add(
                         new LabelID($"{o.crime.crimeName} | {o.TimeLeft.TimeStringFromSeconds()} | {(o.witness ? "&c" + o.witness.username : "&aNo Witness")} | {(o.disguised ? "&aDisguised" : "&cNo Disguise")}",
-                        pair.Key.ToString())); // Send offense HashCode for lookup later
+                        pair.Key.ToString()));
                 }
 
                 player.svPlayer.SendOptionMenu($"{criminal.username}'s Criminal Record: ${pluginPlayer.GetFineAmount()}", criminal.ID, crimesMenu, options.ToArray(), new LabelID[] { new LabelID("Get Details", string.Empty) });

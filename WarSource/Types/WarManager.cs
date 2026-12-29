@@ -265,6 +265,10 @@ namespace BrokeProtocol.GameSource.Types
             }
         };
 
+        internal static bool TeamAvailable(int index) =>
+            index >= 0 && index < skinPrefabs.Length && index < BPAPI.Jobs.Count &&
+            skinPrefabs[index]?.Count > 0 && classes != null && index < classes.Count && classes[index]?.Count > 0;
+
         public void AddBot(ShPlayer prefab, int jobIndex)
         {
             var player = GameObject.Instantiate(prefab, SceneManager.Instance.ExteriorT);
@@ -293,13 +297,8 @@ namespace BrokeProtocol.GameSource.Types
                     territoryStates.Add(t, new TerritoryState(t));
             }
 
-            var skins = new HashSet<string>();
-
-            for (var i = 0; i <= 1; i++)
-            {
-                SvManager.Instance.ParseFile(ref skins, Paths.AbsolutePath($"skins{i}.txt"));
-                skinPrefabs[i] = skins.ToEntityList<ShPlayer>();
-            }
+            for (var i = 0; i < skinPrefabs.Length; i++)
+                skinPrefabs[i] = Manager.LoadSkins($"skins{i}.txt");
 
             var classesFilename = "Classes.json";
 
@@ -313,7 +312,7 @@ namespace BrokeProtocol.GameSource.Types
             for (var i = 0; i < 64; i++)
             {
                 var teamIndex = i % skinPrefabs.Length;
-                AddBot(skinPrefabs[teamIndex].GetRandom(), teamIndex);
+                if (TeamAvailable(teamIndex)) AddBot(skinPrefabs[teamIndex].GetRandom(), teamIndex);
             }
 
             ResetGame();
@@ -518,7 +517,8 @@ namespace BrokeProtocol.GameSource.Types
                     return true;
                 }
 
-                if (connectData.customData.TryGetValue(teamIndexKey, out int teamIndex) && connectData.skinIndex >= 0 && connectData.skinIndex < skinPrefabs[teamIndex].Count && connectData.wearableIndices?.Length == ShManager.Instance.nullWearable.Length)
+                if (connectData.customData.TryGetValue(teamIndexKey, out int teamIndex) && TeamAvailable(teamIndex) &&
+                    connectData.skinIndex >= 0 && connectData.skinIndex < skinPrefabs[teamIndex].Count && connectData.wearableIndices?.Length == ShManager.Instance.nullWearable.Length)
                 {
                     var territories = WarUtility.GetTerritories(teamIndex);
 
@@ -553,8 +553,10 @@ namespace BrokeProtocol.GameSource.Types
         public static void SendTeamSelectMenu(Peer connection)
         {
             var options = new List<LabelID>();
-            foreach (var j in BPAPI.Jobs)
+            for (var i = 0; i < BPAPI.Jobs.Count; i++)
             {
+                if (!TeamAvailable(i)) continue;
+                var j = BPAPI.Jobs[i];
                 var sb = new StringBuilder();
                 sb.AppendColorText(j.shared.jobName, j.shared.GetColor())
                 .Append($" ({j.members.Count} players)");
@@ -624,7 +626,7 @@ namespace BrokeProtocol.GameSource.Types
                                 int teamIndex = 0;
                                 foreach (var c in BPAPI.Jobs)
                                 {
-                                    if (c.shared.jobName == optionID)
+                                    if (c.shared.jobName == optionID && TeamAvailable(teamIndex))
                                     {
                                         connectData.customData[teamIndexKey] = teamIndex;
                                         SvManager.Instance.DestroyMenu(connectData.connection, selectTeam);
@@ -638,7 +640,7 @@ namespace BrokeProtocol.GameSource.Types
 
                         case selectClass:
                             {
-                                if (connectData.customData.TryGetValue(teamIndexKey, out int teamIndex))
+                                if (connectData.customData.TryGetValue(teamIndexKey, out int teamIndex) && TeamAvailable(teamIndex))
                                 {
                                     int classIndex = 0;
                                     foreach(var c in classes[teamIndex])

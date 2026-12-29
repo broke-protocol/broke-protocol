@@ -47,12 +47,19 @@ namespace BrokeProtocol.GameSource.Types
             return false;
         }
 
+        public static List<ShPlayer> LoadSkins(string filename)
+        {
+            var skins = new HashSet<string>();
+            SvManager.Instance.ParseFile(ref skins, Paths.AbsolutePath(filename));
+            var prefabs = skins.ToEntityList<ShPlayer>();
+            if (prefabs.Count == 0) Util.Log($"No valid player skins in {filename}", LogLevel.Warn);
+            return prefabs;
+        }
+
         [Execution(ExecutionMode.Additive)]
         public override bool Start()
         {
-            var skins = new HashSet<string>();
-            SvManager.Instance.ParseFile(ref skins, Paths.AbsolutePath("skins.txt"));
-            skinPrefabs = skins.ToEntityList<ShPlayer>();
+            skinPrefabs = LoadSkins("skins.txt");
 
             foreach (Transform place in SceneManager.Instance.mTransform)
             {

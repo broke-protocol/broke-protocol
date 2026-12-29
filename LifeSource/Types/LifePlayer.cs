@@ -79,6 +79,31 @@ namespace BrokeProtocol.GameSource.Types
             return fine;
         }
 
+        // IDs are menu handles only. Saves contain the offense details.
+        private int nextOffenseId;
+
+        internal void AddOffense(Offense offense)
+        {
+            do nextOffenseId = unchecked(nextOffenseId + 1);
+            while (offenses.ContainsKey(nextOffenseId));
+
+            offenses.Add(nextOffenseId, offense);
+            if (offense.witness && LifeManager.pluginPlayers.TryGetValue(offense.witness, out var witness))
+                witness.AddWitnessedCriminal(player);
+        }
+
+        internal void RemoveOffense(int id)
+        {
+            if (!offenses.TryGetValue(id, out var offense)) return;
+            offenses.Remove(id);
+            if (offense.witness && LifeManager.pluginPlayers.TryGetValue(offense.witness, out var witness) &&
+                witness.witnessedPlayers.TryGetValue(player, out var count))
+            {
+                if (count <= 1) witness.witnessedPlayers.Remove(player);
+                else witness.witnessedPlayers[player] = count - 1;
+            }
+        }
+
         public virtual void AddWitnessedCriminal(ShPlayer criminal) => witnessedPlayers[criminal] = witnessedPlayers.TryGetValue(criminal, out var value) ? value + 1 : 1;
 
         public virtual ShPlayer GetWitness(ShPlayer victim)
@@ -206,13 +231,7 @@ namespace BrokeProtocol.GameSource.Types
                 if (!witness) return;
             }
 
-            if (witness && LifeManager.pluginPlayers.TryGetValue(witness, out var pluginWitness))
-            {
-                pluginWitness.AddWitnessedCriminal(player);
-            }
-
-            var offense = new Offense(crime, player.curWearables, witness);
-            offenses.Add(offense.GetHashCode(), offense);
+            AddOffense(new Offense(crime, player.curWearables, witness));
             player.svPlayer.SendGameMessage("Committed Crime: " + crime.crimeName);
             UpdateWantedLevel(false);
 
@@ -399,13 +418,12 @@ namespace BrokeProtocol.GameSource.Types
                         for (var i = 0; i < wearables.Length; i++)
                         {
                             // Future/mod-proofing
-                            if (i < crimeSave.wearables.Length &&
+                            if (crimeSave.wearables != null && i < crimeSave.wearables.Length &&
                                 SceneManager.Instance.TryGetEntity<ShWearable>(crimeSave.wearables[i], out var w))
                             {
                                 wearables[i] = w;
                             }
-
-                            if (!wearables[i]) wearables[i] = ShManager.Instance.nullWearable[i];
+                            else wearables[i] = ShManager.Instance.nullWearable[i];
                         }
 
                         ShPlayer witness = null;
@@ -427,7 +445,7 @@ namespace BrokeProtocol.GameSource.Types
                         }
 
                         var offense = new Offense(LifeUtility.crimeTypes[(int)crimeSave.crimeIndex], wearables, witness, crimeSave.timeSinceLast);
-                        pluginPlayer.offenses.Add(offense.GetHashCode(), offense);
+                        pluginPlayer.AddOffense(offense);
                     }
 
                     pluginPlayer.UpdateWantedLevel(true);
@@ -522,34 +540,23 @@ namespace BrokeProtocol.GameSource.Types
 
             var delay = new WaitForSeconds(5f);
 
-            LifeManager.pluginPlayers.TryGetValue(player, out var pluginPlayer);
+            if (!LifeManager.pluginPlayers.TryGetValue(player, out var pluginPlayer)) yield break;
 
-            var removeOffenseList = new List<Offense>();
+            var removeOffenseList = new List<int>();
 
             while (!player.IsDead)
             {
-                foreach (var offense in pluginPlayer.offenses.Values)
+                foreach (var pair in pluginPlayer.offenses)
                 {
+                    var offense = pair.Value;
                     if (Time.time >= offense.commitTime + offense.AdjustedExpiration)
-                    {
-                        var witness = offense.witness;
-
-                        if (witness && LifeManager.pluginPlayers.TryGetValue(witness, out var pluginWitnesS) && pluginWitnesS.witnessedPlayers.TryGetValue(player, out var value))
-                        {
-                            if (value <= 1) pluginWitnesS.witnessedPlayers.Remove(player);
-                            else pluginWitnesS.witnessedPlayers[player] = value - 1;
-                        }
-
-                        removeOffenseList.Add(offense);
-                    }
+                        removeOffenseList.Add(pair.Key);
                 }
 
                 if (removeOffenseList.Count > 0)
                 {
-                    foreach (var offense in removeOffenseList)
-                    {
-                        pluginPlayer.offenses.Remove(offense.GetHashCode());
-                    }
+                    foreach (var id in removeOffenseList)
+                        pluginPlayer.RemoveOffense(id);
                     removeOffenseList.Clear();
                     pluginPlayer.UpdateWantedLevel(false);
                 }
@@ -930,8 +937,8 @@ namespace BrokeProtocol.GameSource.Types
                 case LifeEvents.crimesMenu:
                     var criminal = EntityCollections.FindByID<ShPlayer>(targetID);
 
-                    if (criminal && LifeManager.pluginPlayers.TryGetValue(criminal, out var pluginCriminal) && int.TryParse(optionID, out var offenseHash) &&
-                        pluginCriminal.offenses.TryGetValue(offenseHash, out var o))
+                    if (criminal && LifeManager.pluginPlayers.TryGetValue(criminal, out var pluginCriminal) && int.TryParse(optionID, out var offenseId) &&
+                        pluginCriminal.offenses.TryGetValue(offenseId, out var o))
                     {
                         var sb = new StringBuilder();
                         sb.AppendLine(o.crime.crimeName);

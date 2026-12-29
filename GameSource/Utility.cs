@@ -1,6 +1,7 @@
 ﻿using BrokeProtocol.Collections;
 using BrokeProtocol.Entities;
 using BrokeProtocol.GameSource.Types;
+using BrokeProtocol.Required;
 using System.Collections;
 using UnityEngine;
 
@@ -15,15 +16,19 @@ namespace BrokeProtocol.GameSource
 
     public static class Utility
     {
-        public static DamageSource[] DamageSourceMap =
+        // Keep the public array mutable for plugins that override the defaults.
+        public static DamageSource[] DamageSourceMap = CreateDamageSourceMap();
+
+        private static DamageSource[] CreateDamageSourceMap()
         {
-            DamageSource.None, //Null
-            DamageSource.Attacker, //Melee
-            DamageSource.Attacker, //Gun
-            DamageSource.HitPoint, //Random
-            DamageSource.HitPoint, //Collision
-            DamageSource.Attacker //Stun
-        };
+            var map = new DamageSource[System.Enum.GetValues(typeof(DamageIndex)).Length];
+            map[(int)DamageIndex.Melee] = DamageSource.Attacker;
+            map[(int)DamageIndex.Gun] = DamageSource.Attacker;
+            map[(int)DamageIndex.Random] = DamageSource.HitPoint;
+            map[(int)DamageIndex.Collision] = DamageSource.HitPoint;
+            map[(int)DamageIndex.Stun] = DamageSource.Attacker;
+            return map;
+        }
 
         public static void StartDestroyDelay(this ShEntity entity, float delay) => entity.StartCoroutine(DestroyDelay(entity, delay));
 
