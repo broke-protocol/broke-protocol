@@ -759,16 +759,14 @@ namespace BrokeProtocol.GameSource.Types
         }
 
 
-        [Execution(ExecutionMode.Additive)]
+        [Execution(ExecutionMode.PreEvent)]
         public override bool Collect(ShPlayer player, ShEntity e, bool consume)
         {
             if (!e.IsOutside && e.svEntity.respawnable && LifeManager.pluginPlayers.TryGetValue(player, out var pluginPlayer))
             {
                 pluginPlayer.AddCrime(CrimeIndex.Theft, null);
-                return true;
             }
-
-            return false;
+            return true;
         }
 
         [Execution(ExecutionMode.Additive)]
