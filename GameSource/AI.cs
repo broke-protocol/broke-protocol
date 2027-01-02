@@ -704,6 +704,7 @@ namespace BrokeProtocol.GameSource
     public abstract class ChaseState : TargetState
     {
         public Vector3 lastTargetPosition;
+        private bool waitingForGround;
 
         public void ResetTargetPosition() => lastTargetPosition = player.svPlayer.targetEntity.Position;
 
@@ -719,6 +720,7 @@ namespace BrokeProtocol.GameSource
             }
             else
             {
+                waitingForGround = true;
                 player.svPlayer.ResetPath();
             }
         }
@@ -727,6 +729,7 @@ namespace BrokeProtocol.GameSource
 
         public override void EnterState()
         {
+            waitingForGround = false;
             ResetTargetPosition();
             PathToTarget();
             base.EnterState();
@@ -746,16 +749,20 @@ namespace BrokeProtocol.GameSource
                 player.ZeroInputs();
                 return true;
             }
+            // A target can land within the repath threshold after we discarded its path.
+            if (waitingForGround)
+            {
+                waitingForGround = false;
+                PathToTarget();
+                return true;
+            }
             return false;
         }
 
         protected virtual bool HandleDistantTarget()
         {
-            if (HandleAirborneTarget()) // Don't fall through below and get stuck in MoveLookNavPath/DestroySelf
-            {
-                //
-            }
-            else if (TargetMoved)
+            if (HandleAirborneTarget()) return true;
+            if (TargetMoved)
             {
                 PathToTarget();
             }
@@ -1038,10 +1045,7 @@ namespace BrokeProtocol.GameSource
             {
                 PathToTarget();
             }
-            else if (HandleAirborneTarget())
-            {
-                //
-            }
+            else if (HandleAirborneTarget()) return true;
             else if (TargetMoved &&
                  (player.GetPlaceIndex() != player.svPlayer.targetEntity.GetPlaceIndex() || player.CanSeeEntity(player.svPlayer.targetEntity)))
             {
